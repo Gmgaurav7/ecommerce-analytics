@@ -1,4 +1,4 @@
--- Olist E-commerce Analytics (PostgreSQL/SQLite compatible core queries)
+-- Olist E-commerce Analytics (PostgreSQL dialect; DATE_TRUNC/EXTRACT need adaptation for SQLite)
 -- Revenue & AOV (delivered orders)
 SELECT COUNT(DISTINCT o.order_id) orders, ROUND(SUM(i.price),2) item_revenue,
  ROUND(SUM(i.freight_value),2) freight, ROUND(SUM(i.price)/COUNT(DISTINCT o.order_id),2) aov
@@ -7,7 +7,7 @@ FROM orders o JOIN order_items i ON i.order_id=o.order_id WHERE o.order_status='
 SELECT DATE_TRUNC('month',o.order_purchase_timestamp) month, SUM(i.price) revenue, COUNT(DISTINCT o.order_id) orders
 FROM orders o JOIN order_items i USING(order_id) WHERE o.order_status='delivered' GROUP BY 1 ORDER BY 1;
 -- Category revenue
-SELECT t.product_category_name_english, SUM(i.price) revenue, COUNT(*) items
+SELECT COALESCE(t.product_category_name_english,'unknown') product_category_name_english, SUM(i.price) revenue, COUNT(*) items
 FROM order_items i JOIN products p USING(product_id) LEFT JOIN category_translation t USING(product_category_name)
 JOIN orders o USING(order_id) WHERE o.order_status='delivered' GROUP BY 1 ORDER BY 2 DESC;
 -- Delivery & late rate
