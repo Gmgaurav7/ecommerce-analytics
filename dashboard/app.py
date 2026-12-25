@@ -21,14 +21,17 @@ monthly["order_purchase_timestamp"] = pd.to_datetime(monthly["order_purchase_tim
 
 with st.sidebar:
     st.header("Filters")
-    states = st.multiselect("State", sorted(state.customer_state), default=sorted(state.customer_state)[:5])
+    states = st.multiselect("State", sorted(state.customer_state), default=list(state.head(5).customer_state))
     top_n = st.slider("Top categories", 5, 20, 10)
     months = st.slider("Months shown", 6, len(monthly), min(24, len(monthly)))
 
+sel_state = state[state.customer_state.isin(states)] if states else state
+rev_f, ord_f = sel_state.revenue.sum(), sel_state.orders.sum()
+st.caption(f"KPIs below reflect selected states ({len(states) or 27} of 27); delivery/review KPIs are marketplace-wide.")
 c = st.columns(5)
-c[0].metric("Revenue", f"R$ {kpis['item_revenue_BRL']:,.0f}")
-c[1].metric("Delivered orders", f"{kpis['delivered_orders']:,}")
-c[2].metric("AOV", f"R$ {kpis['aov_item_revenue_BRL']:,.2f}")
+c[0].metric("Revenue (selected states)", f"R$ {rev_f:,.0f}")
+c[1].metric("Delivered orders (selected)", f"{ord_f:,.0f}")
+c[2].metric("AOV (selected)", f"R$ {rev_f/ord_f:,.2f}" if ord_f else "—")
 c[3].metric("Late delivery", f"{kpis['late_delivery_pct']:.2f}%")
 c[4].metric("Repeat customers", f"{kpis['repeat_customer_pct']:.2f}%")
 c = st.columns(4)
