@@ -53,6 +53,11 @@ def quality_checks(gold, kpis, cfg):
     check("monthly_not_empty", len(gold["monthly_summary"]) > 0, len(gold["monthly_summary"]))
     check("category_revenue_positive", (gold["category_summary"].revenue > 0).all(), gold["category_summary"].revenue.min())
     check("no_duplicate_categories", gold["category_summary"].product_category_name_english.is_unique, "unique")
+    for tbl in ["monthly_summary","category_summary","state_summary","rfm_segments"]:
+        total = round(float(gold[tbl].revenue.sum()),2) if tbl!="monthly_summary" or True else 0
+        # monthly may be --since filtered, so only reconcile full-history tables
+        if tbl != "monthly_summary":
+            check(f"revenue_reconciles:{tbl}", abs(total-kpis["item_revenue_BRL"])<1.0, f"{total} vs {kpis['item_revenue_BRL']}")
     failed = [c for c in checks if not c["passed"]]
     for c in checks: log.info("DQ %s %s %s", "PASS" if c["passed"] else "FAIL", c["check"], c["detail"])
     if failed: raise ValueError(f"Data quality failed: {failed}")
