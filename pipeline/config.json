@@ -1,0 +1,1 @@
+{"source_dir":"data/clean","raw_dir":"data/raw","warehouse":"data/warehouse.db","postgres_env":"DATABASE_URL","tables":["monthly_summary","category_summary","state_summary","payment_summary","rfm_segments","top_sellers"],"quality":{"min_revenue":1000000,"max_late_pct":20,"required_kpis":["item_revenue_BRL","delivered_orders","aov_item_revenue_BRL"]}}
