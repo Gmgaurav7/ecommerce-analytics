@@ -1,11 +1,12 @@
 """Olist Brazilian E-Commerce Analytics. Source Kaggle olistbr/brazilian-ecommerce, CC BY-NC-SA 4.0. Raw data not redistributed; download to data/raw/."""
 import pandas as pd, numpy as np, matplotlib, os, json, sqlite3
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
-BASE=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW=os.environ.get("RAW_DIR","/tmp/olist")
+BASE=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW=os.environ.get("RAW_DIR",os.path.join(BASE,"data","raw"))
 def r(f): return pd.read_csv(os.path.join(RAW,f))
 orders=r("olist_orders_dataset.csv"); items=r("olist_order_items_dataset.csv"); pay=r("olist_order_payments_dataset.csv")
 rev=r("olist_order_reviews_dataset.csv"); cust=r("olist_customers_dataset.csv"); prod=r("olist_products_dataset.csv")
 sell=r("olist_sellers_dataset.csv"); trans=r("product_category_name_translation.csv")
+geo_rows=sum(1 for _ in open(os.path.join(RAW,"olist_geolocation_dataset.csv"),encoding="utf-8"))-1  # 9th table: profiled, not joined (zip-level duplicates would fan out orders)
 for c in ["order_purchase_timestamp","order_delivered_customer_date","order_estimated_delivery_date","order_approved_at"]:
     orders[c]=pd.to_datetime(orders[c],errors="coerce")
 delivered=orders[orders.order_status=="delivered"].copy()
@@ -43,6 +44,7 @@ rfm_s=rfm.groupby("segment").agg(customers=("monetary","size"),revenue=("monetar
 monthly=oi.set_index("order_purchase_timestamp").resample("M").agg(revenue=("price","sum"),orders=("order_id","nunique"),freight=("freight_value","sum")).round(2)
 monthly["aov"]=(monthly.revenue/monthly.orders).round(2)
 cat=oi.merge(prod[["product_id","product_category_name"]],on="product_id").merge(trans,on="product_category_name",how="left")
+cat["product_category_name_english"]=cat["product_category_name_english"].fillna("unknown")  # keep revenue reconciled to KPI total
 category=cat.groupby("product_category_name_english").agg(revenue=("price","sum"),items=("order_item_id","count"),orders=("order_id","nunique"),avg_price=("price","mean")).sort_values("revenue",ascending=False).round(2)
 state=oc.groupby("customer_state").agg(revenue=("revenue","sum"),orders=("order_id","nunique"),customers=("customer_unique_id","nunique")).sort_values("revenue",ascending=False).round(2)
 state["share_pct"]=(100*state.revenue/state.revenue.sum()).round(2)
